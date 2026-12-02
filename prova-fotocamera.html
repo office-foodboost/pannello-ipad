@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prova fotocamera - Beppiani Home</title>
+<style>
+  /* Pagina di prova: la fotocamera frontale funziona su questo iPad (iOS 12, Safari)?
+     Niente viene inviato: immagini e risultati restano sull'iPad. */
+  html, body { margin: 0; background: #0b0a08; color: #e9e1cf; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  body { padding: 20px; }
+  h1 { font-size: 22px; font-weight: 600; color: #c9b27c; margin: 0 0 4px; }
+  .sotto { font-size: 14px; color: #8a7a5a; margin: 0 0 18px; }
+  .riga { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .col { -webkit-flex: 1 1 320px; flex: 1 1 320px; margin: 0 16px 16px 0; }
+  .box { background: #15130f; border: 1px solid #2e2719; border-radius: 14px; padding: 14px 16px; }
+  #video-box { position: relative; background: #000; border-radius: 14px; overflow: hidden; min-height: 240px; }
+  video { display: block; width: 100%; background: #000; }
+  #vuoto { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: -webkit-flex; display: flex;
+    -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+    color: #5a4f3e; font-size: 15px; text-align: center; padding: 20px; }
+  .tasti { margin: 12px 0 0; }
+  button { font-size: 16px; padding: 12px 18px; margin: 0 8px 8px 0; border-radius: 12px; border: 1px solid #2e2719;
+    background: #221d14; color: #e9e1cf; }
+  button.verde { background: #1f4a2a; border-color: #2d6a3c; }
+  button:disabled { opacity: .4; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  td { padding: 7px 0; border-bottom: 1px solid #221d14; vertical-align: top; }
+  td:first-child { color: #8a7a5a; width: 46%; padding-right: 10px; }
+  .si { color: #7fd18b; } .no { color: #ff8a6a; } .forse { color: #e8b44c; }
+  #esito { margin: 14px 0 0; font-size: 16px; line-height: 1.4; }
+  #foto { display: block; max-width: 100%; margin: 10px 0 0; border-radius: 10px; }
+  .nota { font-size: 13px; color: #6b5f48; margin: 14px 0 0; line-height: 1.45; }
+</style>
+</head>
+<body>
+<h1>Prova fotocamera</h1>
+<p class="sotto">Aprila in <b>Safari</b> (non dall'icona nella Home) e tocca &laquo;Avvia fotocamera&raquo;. Le immagini restano sull'iPad: questa pagina non invia niente.</p>
+
+<div class="riga">
+  <div class="col">
+    <div id="video-box">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="vuoto">Fotocamera spenta</div>
+    </div>
+    <div class="tasti">
+      <button id="avvia" class="verde">Avvia fotocamera</button>
+      <button id="cambia" disabled>Usa quella dietro</button>
+      <button id="scatta" disabled>Scatta una foto</button>
+      <button id="ferma" disabled>Spegni</button>
+    </div>
+    <img id="foto" alt="">
+  </div>
+  <div class="col">
+    <div class="box">
+      <table>
+        <tr><td>Aperta come</td><td id="d-modo"></td></tr>
+        <tr><td>Pagina sicura (https)</td><td id="d-https"></td></tr>
+        <tr><td>Accesso alla fotocamera nel browser</td><td id="d-media"></td></tr>
+        <tr><td>Video in diretta verso un altro dispositivo (WebRTC)</td><td id="d-webrtc"></td></tr>
+        <tr><td>Fotocamera</td><td id="d-cam">non ancora provata</td></tr>
+        <tr><td>Immagine</td><td id="d-dim">&ndash;</td></tr>
+        <tr><td>Fotogrammi ricevuti</td><td id="d-frame">&ndash;</td></tr>
+        <tr><td>Foto scattata</td><td id="d-foto">&ndash;</td></tr>
+        <tr><td>Sistema</td><td id="d-ua"></td></tr>
+      </table>
+      <div id="esito"></div>
+    </div>
+    <p class="nota">Se compare la richiesta &laquo;Consentire l'accesso alla fotocamera?&raquo; tocca <b>Consenti</b>.
+      Se l'avevi negata: Impostazioni &rarr; Safari &rarr; Fotocamera &rarr; Chiedi o Consenti, poi ricarica la pagina.<br>
+      Fai anche questa prova: lascia la fotocamera accesa qualche minuto e controlla che &laquo;Fotogrammi ricevuti&raquo; continui a salire.</p>
+  </div>
+</div>
+
+<script>
+/* Solo JavaScript compatibile con iOS 12 (niente => , ?. , ecc.) */
+var $ = function (id) { return document.getElementById(id); };
+var flusso = null, davanti = true, conta = 0, inizio = 0, timerConta = null;
+
+function scrivi(id, testo, classe) { var e = $(id); e.textContent = testo; e.className = classe || ""; }
+
+/* Diagnosi iniziale, prima di accendere la fotocamera */
+var standalone = window.navigator.standalone === true;
+scrivi("d-modo", standalone ? "app dalla Home (schermo intero): qui iOS 12 blocca la fotocamera" : "scheda del browser", standalone ? "no" : "si");
+var sicura = window.isSecureContext === true || location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+scrivi("d-https", sicura ? "sì" : "no (" + location.protocol + ")", sicura ? "si" : "no");
+var haMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+scrivi("d-media", haMedia ? "sì" : "no", haMedia ? "si" : "no");
+var haRtc = typeof window.RTCPeerConnection === "function" || typeof window.RTCPeerConnection === "object";
+scrivi("d-webrtc", haRtc ? "sì" : "no", haRtc ? "si" : "no");
+$("d-ua").textContent = navigator.userAgent.replace(/^Mozilla\/5\.0 /, "");
+
+var SPIEGA = {
+  NotAllowedError: "Permesso negato. Se non hai visto la richiesta, sei probabilmente nell'app dalla Home (su iOS 12 non funziona) oppure la fotocamera è disattivata in Impostazioni → Safari → Fotocamera.",
+  NotFoundError: "Nessuna fotocamera trovata.",
+  NotReadableError: "La fotocamera è occupata da un'altra app: chiudila e riprova.",
+  OverconstrainedError: "Questa fotocamera non supporta le impostazioni chieste.",
+  SecurityError: "Il browser blocca la fotocamera su questa pagina.",
+  TypeError: "Il browser non accetta la richiesta."
+};
+
+function aggiornaTasti(acceso) {
+  $("avvia").disabled = acceso;
+  $("cambia").disabled = !acceso;
+  $("scatta").disabled = !acceso;
+  $("ferma").disabled = !acceso;
+  $("cambia").textContent = davanti ? "Usa quella dietro" : "Usa quella davanti";
+}
+
+function ferma() {
+  if (flusso) { var t = flusso.getTracks(); for (var i = 0; i < t.length; i++) t[i].stop(); }
+  flusso = null;
+  clearInterval(timerConta);
+  $("video").srcObject = null;
+  $("vuoto").style.display = "";
+  aggiornaTasti(false);
+}
+
+function avvia() {
+  if (!haMedia) {
+    scrivi("d-cam", "non disponibile", "no");
+    $("esito").innerHTML = '<span class="no">Il browser non dà accesso alla fotocamera.</span> ' +
+      (standalone ? "Apri questa pagina in una scheda di Safari, non dall'icona nella Home." : "Su questo iPad la strada della pagina web non funziona.");
+    return;
+  }
+  ferma();
+  scrivi("d-cam", "richiesta in corso…", "forse");
+  $("esito").textContent = "";
+  navigator.mediaDevices.getUserMedia({
+    video: { facingMode: davanti ? "user" : "environment", width: { ideal: 640 }, height: { ideal: 480 } },
+    audio: false
+  }).then(function (s) {
+    flusso = s;
+    var v = $("video");
+    v.srcObject = s;
+    var p = v.play(); if (p && p["catch"]) p["catch"](function () {});
+    $("vuoto").style.display = "none";
+    aggiornaTasti(true);
+    var nome = s.getVideoTracks()[0] ? s.getVideoTracks()[0].label : "";
+    scrivi("d-cam", "funziona" + (nome ? " (" + nome + ")" : "") + (davanti ? ", frontale" : ", posteriore"), "si");
+    $("esito").innerHTML = '<span class="si">La fotocamera funziona in questa pagina.</span> Il prossimo passo è mandare le immagini fuori casa.';
+    conta = 0; inizio = Date.now();
+    contaFotogrammi();
+  })["catch"](function (e) {
+    var n = (e && e.name) || "Errore";
+    scrivi("d-cam", "non funziona (" + n + ")", "no");
+    $("esito").innerHTML = '<span class="no">' + (SPIEGA[n] || "Errore sconosciuto.") + "</span><br><small>" + n + ": " + ((e && e.message) || "") + "</small>";
+  });
+}
+
+/* Conta i fotogrammi confrontando l'immagine: se iOS ferma la fotocamera, il numero smette di salire */
+function contaFotogrammi() {
+  var v = $("video"), c = document.createElement("canvas"), x = c.getContext("2d"), prima = "";
+  c.width = 16; c.height = 12;
+  clearInterval(timerConta);
+  timerConta = setInterval(function () {
+    if (!flusso) return;
+    if (v.videoWidth) scrivi("d-dim", v.videoWidth + " × " + v.videoHeight + " pixel");
+    try {
+      x.drawImage(v, 0, 0, 16, 12);
+      var d = x.getImageData(0, 0, 16, 12).data, firma = "";
+      for (var i = 0; i < d.length; i += 37) firma += d[i];
+      if (firma !== prima) conta++;
+      prima = firma;
+    } catch (e) {}
+    var sec = Math.round((Date.now() - inizio) / 1000);
+    scrivi("d-frame", conta + " in " + sec + " s" + (sec > 5 && conta < 2 ? " (immagine ferma?)" : ""), sec > 5 && conta < 2 ? "forse" : "");
+  }, 500);
+}
+
+function scatta() {
+  var v = $("video");
+  if (!v.videoWidth) return;
+  var c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  var dati = c.toDataURL("image/jpeg", 0.6);
+  $("foto").src = dati;
+  var kb = Math.round(dati.length * 3 / 4 / 1024);
+  scrivi("d-foto", "sì, " + c.width + " × " + c.height + ", circa " + kb + " KB in JPEG", "si");
+}
+
+$("avvia").onclick = avvia;
+$("ferma").onclick = ferma;
+$("scatta").onclick = scatta;
+$("cambia").onclick = function () { davanti = !davanti; avvia(); };
+</script>
+</body>
+</html>

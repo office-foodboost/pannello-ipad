@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Telecamera - Beppiani Home</title>
+<style>
+  /* Telecamera (prova): l'iPad manda la fotocamera frontale in diretta al telefono. Va aperta in Safari. */
+  html, body { margin: 0; background: #0b0a08; color: #e9e1cf; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  body { padding: 20px; }
+  h1 { font-size: 22px; font-weight: 600; color: #c9b27c; margin: 0 0 4px; }
+  .sotto { font-size: 14px; color: #8a7a5a; margin: 0 0 16px; line-height: 1.4; }
+  .riga { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .col { -webkit-flex: 1 1 320px; flex: 1 1 320px; margin: 0 16px 16px 0; }
+  .box { background: #15130f; border: 1px solid #2e2719; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  video { display: block; width: 100%; background: #000; border-radius: 14px; min-height: 200px; }
+  .et { font-size: 13px; color: #8a7a5a; letter-spacing: 1px; margin: 0 0 8px; }
+  #stato { font-size: 20px; margin: 0 0 4px; }
+  #spett { font-size: 15px; color: #b9ab8c; }
+  input { width: 100%; box-sizing: border-box; font-size: 14px; background: #0b0a08; color: #c9b27c; border: 1px solid #2e2719;
+    border-radius: 10px; padding: 10px; -webkit-user-select: text; user-select: text; }
+  button { font-size: 16px; padding: 11px 16px; margin: 10px 8px 0 0; border-radius: 12px; border: 1px solid #2e2719;
+    background: #221d14; color: #e9e1cf; }
+  button.verde { background: #1f4a2a; border-color: #2d6a3c; }
+  #diario { font: 12px/1.5 Menlo, Courier, monospace; color: #8a7a5a; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+  .si { color: #7fd18b; } .no { color: #ff8a6a; } .forse { color: #e8b44c; }
+  .nota { font-size: 13px; color: #6b5f48; line-height: 1.45; }
+</style>
+</head>
+<body>
+<h1>Telecamera (prova)</h1>
+<p class="sotto">Lascia questa pagina aperta in <b>Safari</b>, in primo piano: se cambi app o lo schermo si spegne, la fotocamera si ferma.
+  Dal telefono apri il link qui sotto: il video arriva direttamente, senza passare da un server.</p>
+
+<div class="riga">
+  <div class="col">
+    <video id="video" autoplay playsinline muted></video>
+    <button id="accendi" class="verde">Accendi la fotocamera</button>
+  </div>
+  <div class="col">
+    <div class="box">
+      <div id="stato" class="forse">Fotocamera spenta</div>
+      <div id="spett">Nessuno sta guardando</div>
+    </div>
+    <div class="box">
+      <div class="et">LINK PER GUARDARE DAL TELEFONO</div>
+      <input id="link" readonly>
+      <button id="copia">Copia</button><button id="condividi" style="display:none">Condividi</button><button id="nuovo">Nuovo link</button>
+      <p class="nota">Chi ha questo link vede la fotocamera. &laquo;Nuovo link&raquo; blocca subito quello vecchio.</p>
+    </div>
+    <div class="box">
+      <div class="et">DIARIO (per capire se qualcosa non va)</div>
+      <div id="diario"></div>
+    </div>
+  </div>
+</div>
+
+<script src="cam.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var MAX_SPETTATORI = 3;
+var flusso = null, canale = null, collegamenti = {};
+
+function scrivi(t) {
+  var d = new Date(), hh = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
+  var el = $("diario");
+  el.textContent = hh + "  " + t + "\n" + el.textContent.slice(0, 4000);
+}
+function stato(t, c) { $("stato").textContent = t; $("stato").className = c || ""; }
+
+/* ---- segreto del link: creato sull'iPad, resta solo qui (localStorage) ---- */
+function segreto() {
+  var s = null;
+  try { s = localStorage.getItem("cam.segreto"); } catch (e) {}
+  if (!s) { s = Cam.nuovoSegreto(); try { localStorage.setItem("cam.segreto", s); } catch (e) {} }
+  return s;
+}
+function linkGuarda() { return location.href.replace(/[^\/]*([?#].*)?$/, "") + "guarda.html#" + segreto(); }
+
+/* ---- fotocamera ---- */
+function finta() {   /* solo per provare sul computer senza fotocamera: telecamera.html?finta=1 */
+  var c = document.createElement("canvas"), x = c.getContext("2d"), n = 0;
+  c.width = 640; c.height = 480;
+  setInterval(function () {
+    n++; x.fillStyle = "#1b2a3a"; x.fillRect(0, 0, 640, 480);
+    x.fillStyle = "#c9b27c"; x.font = "48px sans-serif"; x.fillText("Prova " + new Date().toLocaleTimeString(), 60, 250);
+    x.fillRect((n * 6) % 640, 400, 40, 40);
+  }, 100);
+  return Promise.resolve(c.captureStream(10));
+}
+function accendi() {
+  if (flusso) return Promise.resolve(flusso);
+  stato("Accendo la fotocamera…", "forse");
+  var p = /[?&]finta=1/.test(location.search) ? finta() :
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } }, audio: false });
+  return p.then(function (s) {
+    flusso = s;
+    $("video").srcObject = s;
+    var pl = $("video").play(); if (pl && pl["catch"]) pl["catch"](function () {});
+    $("accendi").style.display = "none";
+    stato("Fotocamera accesa, in attesa", "si");
+    scrivi("fotocamera accesa");
+    return s;
+  }, function (e) {
+    stato("Fotocamera non disponibile", "no");
+    scrivi("errore fotocamera: " + (e && e.name) + " " + (e && e.message || ""));
+    throw e;
+  });
+}
+
+/* ---- spettatori ---- */
+function contaSpettatori() {
+  var n = 0;
+  for (var k in collegamenti) if (collegamenti[k].collegato) n++;
+  $("spett").textContent = n === 0 ? "Nessuno sta guardando" : (n === 1 ? "1 persona sta guardando" : n + " persone stanno guardando");
+  if (flusso) stato(n ? "In diretta" : "Fotocamera accesa, in attesa", "si");
+}
+function chiudiCollegamento(chi) {
+  var c = collegamenti[chi];
+  if (!c) return;
+  try { c.pc.close(); } catch (e) {}
+  delete collegamenti[chi];
+  contaSpettatori();
+}
+function nuovoSpettatore(chi, tentativo) {
+  if (collegamenti[chi] && collegamenti[chi].tentativo === tentativo) return;   /* richiesta ripetuta: c'è già */
+  chiudiCollegamento(chi);
+  if (Object.keys(collegamenti).length >= MAX_SPETTATORI) { scrivi("troppi spettatori, rifiuto " + chi); return; }
+  accendi().then(function (s) {
+    var pc = new RTCPeerConnection({ iceServers: Cam.ICE });
+    var c = { pc: pc, tentativo: tentativo, collegato: false };
+    collegamenti[chi] = c;
+    s.getTracks().forEach(function (t) { pc.addTrack(t, s); });
+    pc.addEventListener("iceconnectionstatechange", function () {
+      var st = pc.iceConnectionState;
+      scrivi("spettatore " + chi + ": " + st);
+      if (st === "connected" || st === "completed") {
+        c.collegato = true; contaSpettatori();
+        Cam.tipoStrada(pc).then(function (t) { if (t) scrivi("strada usata: " + t); });
+      } else if (st === "failed" || st === "closed") {
+        chiudiCollegamento(chi);
+      } else if (st === "disconnected") {
+        c.collegato = false; contaSpettatori();
+        setTimeout(function () { if (collegamenti[chi] === c && pc.iceConnectionState === "disconnected") chiudiCollegamento(chi); }, 15000);
+      }
+    });
+    return pc.createOffer().then(function (o) { return pc.setLocalDescription(o); })
+      .then(function () { return Cam.aspettaCandidati(pc); })
+      .then(function () {
+        scrivi("mando l'offerta a " + chi);
+        return canale.manda({ t: "offerta", per: chi, tentativo: tentativo, sdp: pc.localDescription.sdp });
+      });
+  })["catch"](function (e) { scrivi("errore con " + chi + ": " + (e && e.message || e)); });
+}
+function messaggio(m) {
+  if (m.t === "chiedi") { scrivi("richiesta da " + m._da + " (tentativo " + m.tentativo + ")"); nuovoSpettatore(m._da, m.tentativo); }
+  else if (m.t === "risposta") {
+    var c = collegamenti[m._da];
+    if (!c || c.tentativo !== m.tentativo) return;
+    c.pc.setRemoteDescription({ type: "answer", sdp: m.sdp }).then(function () { scrivi("risposta ricevuta da " + m._da); },
+      function (e) { scrivi("risposta non valida: " + (e && e.message)); });
+  } else if (m.t === "ciao") { chiudiCollegamento(m._da); scrivi(m._da + " ha chiuso"); }
+}
+function apriCanale() {
+  if (canale) canale.chiudi();
+  for (var k in collegamenti) chiudiCollegamento(k);
+  canale = new Cam.Canale(segreto(), messaggio, function (s) { scrivi(s === "aperto" ? "in ascolto su ntfy.sh" : "ntfy.sh: riprovo il collegamento"); });
+  $("link").value = linkGuarda();
+}
+
+/* ---- tasti ---- */
+$("accendi").onclick = function () { accendi()["catch"](function () {}); };
+$("copia").onclick = function () {
+  var c = $("link"), ok = false;
+  try { c.readOnly = false; c.focus(); c.setSelectionRange(0, c.value.length); ok = document.execCommand("copy"); c.blur(); } catch (e) {}
+  c.readOnly = true;
+  $("copia").textContent = ok ? "Copiato" : "Tieni premuto sul link";
+  setTimeout(function () { $("copia").textContent = "Copia"; }, 4000);
+};
+if (navigator.share) {
+  $("condividi").style.display = "";
+  $("condividi").onclick = function () { navigator.share({ title: "Telecamera di casa", url: linkGuarda() })["catch"](function () {}); };
+}
+$("nuovo").onclick = function () {
+  try { localStorage.setItem("cam.segreto", Cam.nuovoSegreto()); } catch (e) {}
+  scrivi("nuovo link: quello vecchio non funziona più");
+  apriCanale();
+};
+
+apriCanale();
+accendi()["catch"](function () {});   /* su iOS chiede il permesso; se serve un tocco c'è il tasto */
+</script>
+</body>
+</html>

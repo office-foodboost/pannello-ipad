@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Casa - telecamera</title>
+<style>
+  /* Pagina per guardare la telecamera dell'iPad dal telefono. Il segreto è dopo il # del link. */
+  html, body { margin: 0; height: 100%; background: #000; color: #e9e1cf; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #video { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #barra { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgba(0,0,0,.85)); display: -webkit-flex; display: flex;
+    -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  #stato { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 16px; margin-right: 10px; }
+  button { font-size: 15px; padding: 9px 14px; margin: 4px 0 4px 8px; border-radius: 12px; border: 1px solid #2e2719;
+    background: rgba(34,29,20,.9); color: #e9e1cf; }
+  #diario { display: none; position: fixed; top: 10px; left: 10px; right: 10px; max-height: 45%; overflow: auto; padding: 10px;
+    background: rgba(11,10,8,.92); border: 1px solid #2e2719; border-radius: 12px;
+    font: 12px/1.5 Menlo, Courier, monospace; color: #b9ab8c; white-space: pre-wrap; }
+  #diario.on { display: block; }
+  .si { color: #7fd18b; } .no { color: #ff8a6a; } .forse { color: #e8b44c; }
+</style>
+</head>
+<body>
+<video id="video" autoplay playsinline muted></video>
+<div id="diario"></div>
+<div id="barra">
+  <div id="stato" class="forse">Preparo&hellip;</div>
+  <button id="riprova">Riprova</button>
+  <button id="info">Dettagli</button>
+</div>
+
+<script src="cam.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var SEGRETO = location.hash.slice(1);
+var canale = null, pc = null, tentativo = 0, timerChiedi = null, timerAttesa = null;
+
+function scrivi(t) {
+  var d = new Date(), hh = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
+  $("diario").textContent = hh + "  " + t + "\n" + $("diario").textContent.slice(0, 4000);
+}
+function stato(t, c) { $("stato").textContent = t; $("stato").className = c || ""; }
+
+function chiudiPc() { if (pc) { try { pc.close(); } catch (e) {} pc = null; } }
+
+/* chiede all'iPad di mandare il video; se non risponde riprova ogni 15 s */
+function chiedi() {
+  clearTimeout(timerChiedi); clearTimeout(timerAttesa);
+  chiudiPc();
+  tentativo++;
+  var mio = tentativo;
+  stato("Cerco l'iPad…", "forse");
+  scrivi("chiedo il video (tentativo " + mio + ")");
+  canale.manda({ t: "chiedi", tentativo: mio })["catch"](function (e) { scrivi("non riesco a mandare la richiesta: " + (e && e.message || e)); });
+  timerChiedi = setTimeout(function () {
+    if (tentativo === mio && !pc) { stato("L'iPad non risponde: è aperta la pagina Telecamera in Safari?", "no"); chiedi(); }
+  }, 15000);
+}
+
+function offerta(m) {
+  if (m.per !== canale.mio || m.tentativo !== tentativo || pc) return;
+  clearTimeout(timerChiedi);
+  stato("Mi collego…", "forse");
+  scrivi("offerta ricevuta, rispondo");
+  var mio = tentativo;
+  pc = new RTCPeerConnection({ iceServers: Cam.ICE });
+  var questo = pc;
+  pc.addEventListener("track", function (e) {
+    var v = $("video");
+    v.srcObject = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+    var p = v.play(); if (p && p["catch"]) p["catch"](function () {});
+  });
+  pc.addEventListener("iceconnectionstatechange", function () {
+    if (questo !== pc) return;
+    var st = pc.iceConnectionState;
+    scrivi("collegamento: " + st);
+    if (st === "connected" || st === "completed") {
+      clearTimeout(timerAttesa);
+      stato("In diretta", "si");
+      Cam.tipoStrada(pc).then(function (t) { if (t) scrivi("strada usata: " + t); });
+    } else if (st === "failed") {
+      stato("Collegamento non riuscito: da questa rete serve un ponte. Tocca Riprova.", "no");
+    } else if (st === "disconnected") {
+      stato("Collegamento interrotto, riprovo…", "forse");
+      timerAttesa = setTimeout(function () { if (questo === pc && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") chiedi(); }, 8000);
+    }
+  });
+  pc.setRemoteDescription({ type: "offer", sdp: m.sdp })
+    .then(function () { return pc.createAnswer(); })
+    .then(function (a) { return pc.setLocalDescription(a); })
+    .then(function () { return Cam.aspettaCandidati(pc); })
+    .then(function () { return canale.manda({ t: "risposta", tentativo: mio, sdp: pc.localDescription.sdp }); })
+    .then(function () {
+      scrivi("risposta mandata");
+      timerAttesa = setTimeout(function () {
+        if (questo === pc && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed")
+          stato("Non si collega: da questa rete forse serve un ponte. Tocca Riprova.", "no");
+      }, 20000);
+    })["catch"](function (e) { scrivi("errore: " + (e && e.message || e)); stato("Errore, tocca Riprova", "no"); });
+}
+
+$("riprova").onclick = function () { chiedi(); };
+$("info").onclick = function () { $("diario").className = $("diario").className ? "" : "on"; };
+window.addEventListener("pagehide", function () { if (canale) canale.manda({ t: "ciao" }); });
+
+if (!SEGRETO || SEGRETO.length < 16) {
+  stato("Link incompleto: aprilo dal tasto Copia o Condividi della pagina Telecamera sull'iPad.", "no");
+} else if (!window.RTCPeerConnection || !window.crypto || !crypto.subtle) {
+  stato("Questo browser non può ricevere il video.", "no");
+} else {
+  canale = new Cam.Canale(SEGRETO, function (m) { if (m.t === "offerta") offerta(m); },
+    function (s) { scrivi(s === "aperto" ? "collegato a ntfy.sh" : "ntfy.sh: riprovo il collegamento"); });
+  canale.pronto.then(chiedi);
+}
+</script>
+</body>
+</html>
