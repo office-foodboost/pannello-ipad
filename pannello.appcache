@@ -2,9 +2,10 @@ CACHE MANIFEST
 # Beppiani Home - copia offline per l'iPad
 # Cambia la versione qui sotto ogni volta che modifichi index.html,
 # così l'iPad scarica la versione nuova alla prima occasione.
-# versione 2.1 - 2026-12-27
+# versione 2.5 - 2026-12-27
 
 index.html
+meteo25.js
 apple-touch-icon.png
 
 NETWORK:

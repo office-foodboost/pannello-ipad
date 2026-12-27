@@ -216,15 +216,110 @@
     .kpi .box, .riga3 .box { margin-right: 0; margin-bottom: 10px; }
   }
 
-  /* ---- schermata meteo: MeteoAle a tutto schermo (verticale e orizzontale), niente radar a destra.
-     In basso resta libera la fascia dei puntini: lì si scorre per cambiare schermata ---- */
-  #s2 .pad { padding: 0 0 40px; }
-  #s2 .sx { width: 100%; padding: 0; -webkit-flex: 1; flex: 1; min-height: 0; }   /* flex: 1 serve in verticale, dove la colonna va in basso */
-  #s2 #meteo { position: relative; padding: 0; margin: 0; border: 0; border-radius: 0; background: #000; }
-  /* il riquadro non scorre (scrolling="no") e prende misure fisse in pixel dallo script: così su iOS 12 non si allunga
-     quanto la pagina. È MeteoAle a scorrere dentro di sé (vedi ?cornice=1) */
-  #meteoale-box { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
-  #meteoale { display: block; width: 100%; height: 100%; border: 0; }
+  /* MeteoAle 2.5 */
+  #wHome {position:absolute;left:50%;bottom:6.4vh;transform:translateX(-50%);width:64vw;max-width:660px;border:1px solid #554629;background:#110f0b;color:#f6e8cd;border-radius:20px;margin:0;padding:13px 20px;align-items:center;display:flex;text-align:left;line-height:1.28;min-height:74px}
+  #wHome svg {width:43px;height:43px;margin-right:13px;flex:none}
+  #wHome b {font-weight:500;font-size:33px;margin-right:17px}
+  #wHome span {flex:1;min-width:0;font-size:17px}
+  #wHome small {color:#c7af81;font-size:15px}
+  #wHome i {font-size:30px;font-style:normal;color:#e5c992;margin-left:12px}
+  #s1 .deriva {bottom:15vh}
+  #s1 .anello {width:64vmin;height:64vmin;margin:-32vmin 0 0 -32vmin}
+  #s1 .logo {margin-top:-25vmin;width:13vmin;height:13vmin;margin-left:-6.5vmin}
+  #s1 .wm {bottom:auto;top:calc(50% + 17vmin);font-size:1.6vmin;letter-spacing:.43vmin;color:#ab9976}
+  #s1 .avviso1 {bottom:6vh;line-height:1.2}
+  #sw .saluto {top:18vmin}
+  #sw .avviso1 {top:31vmin;width:46%;font-size:2.25vmin}
+  #sw .ora {bottom:29vmin;font-size:25vmin}
+  #sw .data {bottom:22vmin}
+  #sw .logo {width:46vmin;height:46vmin;top:20vmin}
+  #home.swiss #wHome {left:6vmin;transform:none;width:60vw}
+  body.svizzero #minip {bottom:9vmin;max-width:31%}
+  @media(orientation:portrait){
+    #wHome, #home.swiss #wHome {left:5vw;transform:none;width:90vw;max-width:none;bottom:8vh}
+    #s1 .anello {width:82vmin;height:82vmin;margin:-41vmin 0 0 -41vmin}
+    #s1 .wm {top:calc(50% + 22vmin)}
+    #s1 .avviso1 {bottom:4vh}
+    #sw .saluto {top:27vmin}
+    #sw .avviso1 {top:41vmin}
+    #sw .logo {top:18vmin;width:38vmin;height:38vmin}
+    #sw .ora {bottom:37vmin;font-size:27vmin}
+    #sw .data {bottom:29vmin}
+    body.svizzero #minip {top:15vmin;left:6vmin;bottom:auto;max-width:46%}
+  }
+  #s2 {background:#0b1019;color:#eef3fb;font-variant-numeric:tabular-nums}
+  #s2 [hidden] {display:none!important}
+  #wBar,.wRow {display:flex;align-items:center;justify-content:space-between}
+  #wBar {height:69px;padding:0 2.3vw}
+  #wBar strong {flex:1;font-size:23px;margin-left:22px;letter-spacing:-.7px}
+  #wBar strong span, #wRadar, #s2 a {color:#eed197}
+  #s2 button {margin:0;padding:0 17px;border-radius:14px;min-height:46px;flex:none;border:1px solid #384457;background:#18202d;color:#eef3fb;font-weight:500;touch-action:manipulation}
+  #s2 button:disabled {opacity:.45}
+  #s2 #wRadar {margin-left:10px;background:#f0d7a8;color:#2e2519;border-color:transparent;font-weight:600;min-width:120px}
+  #s2 button:active, #wHome:active {background:#344256}
+  #wScroll,#wRadarView {position:absolute;top:69px;left:0;right:0;bottom:55px;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 2.3vw}
+  #wHero {position:relative;overflow:hidden;border-radius:22px;background:#223149;min-height:200px}
+  #wScene,#wScene svg,#wScene:after {position:absolute;left:0;top:0;width:100%;height:100%}
+  #wScene:after {content:"";background:linear-gradient(90deg,rgba(8,16,32,.93),rgba(8,16,32,.69) 26%,transparent 69%)}
+  #wNow {position:relative;padding:21px 26px 19px;font-size:17px;line-height:1.34;text-shadow:0 1px 5px #0e162a}
+  #wNow h1 {margin:0 0 7px;font-size:21px;letter-spacing:-.4px}
+  #wNow small {font-size:14px;color:#e0e9fa;display:block;margin-top:8px}
+  #wNow .wTemp {display:flex;align-items:center}
+  #wNow b {font-size:72px;line-height:1.09;font-weight:400;letter-spacing:-4px;margin-right:23px}
+  #wNow strong {display:block;font-size:22px;margin-bottom:3px}
+  #wRain {margin-top:11px;color:#ffdfa4;font-weight:600}
+  #wAlerts:not(:empty) {margin-top:12px;background:#292218;border:1px solid #5b492d;border-radius:16px;padding:8px 18px;font-size:16px;color:#ffdea6}
+  #wAlerts div {padding:5px 0}
+  .wPanel {margin-top:12px;border:1px solid #273143;border-radius:19px;background:#131c2a;padding:14px 20px}
+  #s2 h2 {margin:0;font-size:17px;letter-spacing:.4px;font-weight:600;color:#f1d8a7}
+  #wHours {padding-top:8px}
+  #wHours h2 {flex:1}
+  #wPeriod {font-size:15px;color:#c3cfe0;margin-right:12px}
+  #s2 #wPrev,#s2 #wNext,#s2 #wBack,#s2 #wAhead {font-size:26px;min-width:50px}
+  #s2 #wNext {margin-left:8px}
+  #wStrip {padding-top:8px;text-align:center}
+  #wStrip div {flex:1;color:#c1cee1;font-size:16px;border-left:1px solid #273349}
+  #wStrip div:first-child {border:0}
+  #wStrip svg {width:36px;height:36px;display:block;margin:4px auto}
+  #wStrip b {font-size:21px;color:#f6f7fa;font-weight:500}
+  #wStrip small {display:block;margin-top:3px;color:#91cbff;font-size:14px}
+  #wBottom {display:flex}
+  #wDays {flex:1.55}
+  #wStats {flex:1;margin-left:12px}
+  #wBottom h2 {margin-bottom:10px}
+  #wBottom .wRow {min-height:39px;border-top:1px solid #263142;font-size:16px}
+  #wBottom svg {width:30px;height:30px}
+  #wBottom strong {font-weight:500}
+  #wBottom span {color:#b7c6db}
+  #wDays b {font-weight:500;width:86px}
+  #wDays small {width:51px;text-align:right;font-size:14px;color:#91cbff}
+  #wDays span,#wDays strong {width:42px;text-align:right}
+  #wDays i {height:6px;flex:1;position:relative;background:#2c394e;border-radius:8px;margin:0 0 0 12px}
+  #wDays em {position:absolute;height:100%;border-radius:8px;background:linear-gradient(90deg,#7ec7ea,#f2d297)}
+  .wCredit {padding:16px 0;text-align:center;color:#acb9ce;font-size:14px}
+  #wRadarView {display:flex;align-items:center;justify-content:center}
+  #wMap {width:70vmin;height:70vmin;flex:none;position:relative;background:radial-gradient(#253b55,#111e30);border-radius:22px;overflow:hidden;border:1px solid #43516a}
+  #wTile img,#wLabels svg {width:100%;height:100%;position:absolute;top:0;left:0}
+  #wInfo {max-width:380px;margin-left:4vw;color:#cbd6e5;line-height:1.4;font-size:16px}
+  #wInfo #wStamp {color:#fff;font-size:19px}
+  #wScale {height:8px;border-radius:6px;margin:24px 0 6px;background:linear-gradient(90deg,#cec087,#00a3e0,#005588,#ffaa00,#c10000,#ff77ff)}
+  @media(orientation:portrait) {
+    #wHero {min-height:244px}
+    #wNow {padding-top:29px}
+    #wRadarView {display:block}
+    #wMap {margin:10px auto;width:72vw;height:72vw}
+    #wInfo {max-width:600px;margin:16px auto}
+    #wBottom .wPanel {padding:14px}
+    #wBottom .wRow {min-height:47px}
+  }
+  @media(max-height:710px) {
+    #wHome {padding:8px 15px;min-height:66px}
+    #s1 .avviso1 {bottom:6.5vh}
+    #wHero {min-height:176px}
+    #wNow {padding:12px 21px}
+    #wNow b {font-size:58px}
+    #wRadarView {align-items:flex-start;padding-top:10px}
+  }
 </style>
 </head>
 <body>
@@ -320,16 +415,46 @@
       <div class="data"></div>
     </div>
   </div>
+    <button id="wHome">MeteoAle · Apri ›</button>
     <button id="radio-home">♫ &nbsp;Radio</button>
   </div>
 
-  <!-- 3. MeteoAle viene aperto alla prima visita. Gli avvisi Home restano autonomi. -->
+  <!-- MeteoAle 2 · edizione leggera per il soggiorno -->
   <div class="sch" id="s2">
-    <div class="pad">
-      <div class="col sx">
-        <div class="box" id="meteo">
-          <div id="meteoale-box"><iframe id="meteoale" scrolling="no" data-src="https://office-foodboost.github.io/meteoale/?nome=Borgo%20Valbelluna&lat=46.03&lon=12.00&cornice=1&agg=34" title="MeteoAle"></iframe></div>
+    <div id="wBar">
+      <button id="wCasa">‹ &nbsp;Orologio</button>
+      <strong>Meteo<span>Ale</span></strong>
+      <button id="wRefresh" aria-label="Aggiorna previsioni">↻ &nbsp;Aggiorna dati</button>
+      <button id="wRadar">◎ &nbsp;Radar</button>
+    </div>
+    <div class="scorre" id="wScroll">
+      <div id="wHero">
+        <div id="wScene" aria-hidden="true"></div>
+        <div id="wNow" aria-live="polite">Carico le previsioni…</div>
+      </div>
+      <div id="wAlerts"></div>
+      <div id="wDetail" hidden>
+        <div class="wPanel" id="wHours">
+          <div class="wRow"><h2>Prossime 24 ore</h2><span id="wPeriod"></span>
+          <button id="wPrev" aria-label="Otto ore prima">‹</button><button id="wNext" aria-label="Otto ore dopo">›</button></div>
+          <div class="wRow" id="wStrip"></div>
         </div>
+        <div id="wBottom">
+          <div id="wDays" class="wPanel"></div>
+          <div class="wPanel" id="wStats"></div>
+        </div>
+      </div>
+      <div class="wCredit">Previsioni da <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · CC BY 4.0 &nbsp; / &nbsp; Misure locali <a href="https://www.arpa.veneto.it/" target="_blank" rel="noopener">ARPAV</a> · Avvisi indicativi, non bollettini ufficiali</div>
+    </div>
+    <div id="wRadarView" class="scorre" hidden>
+      <div id="wMap"><div id="wTile"></div><div id="wLabels"></div></div>
+      <div id="wInfo">
+        <h2>Radar precipitazioni</h2><p id="wStamp" role="status"></p>
+        <div class="wRow"><button id="wBack" aria-label="Immagine precedente">‹</button><button id="wLast">Più recente</button><button id="wAhead" aria-label="Immagine successiva">›</button></div>
+        <div id="wScale"></div><div class="wRow"><span>Debole</span><span>Intensa</span></div>
+        <p>Il punto al centro indica Borgo Valbelluna. I colori descrivono l’intensità degli echi radar, anche in caso di neve.</p>
+        <p>Immagini passate, non previsioni. L’assenza di colore può dipendere dalla copertura.</p>
+        <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">Radar di RainViewer ↗</a>
       </div>
     </div>
   </div>
@@ -379,7 +504,7 @@
 
 <script>
 /* ============ IMPOSTAZIONI: modifica solo questa parte ============ */
-var VERSIONE = "2.1 \u00b7 27/12/2026";   /* aggiornare insieme a pannello.appcache */
+var VERSIONE = "2.5 \u00b7 27/12/2026";   /* aggiornare insieme a pannello.appcache */
 var NOTTE_DALLE = 23, NOTTE_ALLE = 6;  // di notte schermo nero; si riaccende solo toccandolo
 var ACCESO_NOTTE_MIN = 2;              // di notte, dopo un tocco resta acceso 2 minuti
 var ACCESO_ORE = 2;                    // di giorno, con la fotocamera: acceso fino a 2 ore dall'ultimo movimento o tocco
@@ -424,11 +549,7 @@ function vai(n) {
   if (attive[n] !== $("sr") && document.activeElement === $("rtesto")) $("rtesto").blur();
   if (attive[n] !== $("sr") && attesaUscita) fermaRadio("Scelta annullata");
   if (attive[n] !== $("sr") && !rAccesa && locale) { locale = false; aggiornaRadio(""); }
-  if (attive[n] === $("s2")) {
-    var fr = $("meteoale");
-    if (!fr.hasAttribute("src")) fr.src = fr.getAttribute("data-src");
-    if (mBox) rimisuraMeteoAle();
-  }
+  if (window.Meteo25) window.Meteo25.pagina(attive[n] === $("s2"));
   miniRadio();
   var t = "translateX(" + (-100 * n) + "vw)";
   $("pista").style.webkitTransform = t; $("pista").style.transform = t;
@@ -440,7 +561,7 @@ var ultimoTocco = 0;
 function toccoHome(e) {
   if (!attive[idx] || attive[idx].id !== "home") return;
   var t = e.target;
-  while (t && t !== document.body) { if (t.tagName === "BUTTON") return; t = t.parentNode; }
+  while (t && t !== document.body) { if (String(t.tagName).toUpperCase() === "BUTTON") return; t = t.parentNode; }
   var swiss = $("sw").className.indexOf("via") >= 0;   /* true = ora si vede Orbita */
   $("s1").className = swiss ? "vh via" : "vh";
   $("sw").className = swiss ? "vh" : "vh via";
@@ -554,7 +675,7 @@ function get(url, ok, ko) {
   x.onerror = x.ontimeout = ko;
   x.send();
 }
-/* ---------- Avvisi: neve, vento forte, temporali, pioggia forte, gelo (prossime 36 ore, ICON-2I) ---------- */
+/* Avvisi indicativi sulle prossime 36 ore. */
 var FASCE = ["notte", "mattina", "pomeriggio", "sera"];
 function quando(t) {   /* "2026-11-24T15:00" -> "domani pomeriggio" */
   var ora = new Date(), oggi = ora.getFullYear() + "-" + due(ora.getMonth() + 1) + "-" + due(ora.getDate());
@@ -576,7 +697,7 @@ function calcolaAvvisi(hh) {
     var p3 = p + (hh.precipitation[i + 1] || 0) + (hh.precipitation[i + 2] || 0);
     if (iP < 0 && (p >= 6 || p3 >= 15)) iP = i;
     if (p3 > maxP) maxP = p3;
-    if (t !== null && t < minT) { minT = t; iT = i; }
+    if (typeof t === "number" && t < minT) { minT = t; iT = i; }
   }
   if (primoTemp >= 0) av.push("Rischio temporali " + quando(hh.time[primoTemp]));
   if (maxR >= 75) av.push("Vento molto forte: raffiche fino a " + Math.round(maxR) + " km/h " + quando(hh.time[iR]));
@@ -593,19 +714,6 @@ function mostraAvvisi(av) {
     uno[i].className = av.length ? "avviso1 on" : "avviso1";
   }
 }
-function avvisi() {
-  if (/[?&]avvisi=prova/.test(location.search)) {   /* prova: index.html?avvisi=prova */
-    mostraAvvisi(["Raffiche di vento fino a 62 km/h domani pomeriggio", "Neve domani sera (circa 4 cm)", "Gelo: fino a -5° stanotte, attenzione al ghiaccio"]);
-    return;
-  }
-  var campi = "&hourly=weather_code,wind_gusts_10m,snowfall,precipitation,temperature_2m&forecast_hours=36&timezone=auto";
-  var base = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON;
-  get(base + "&models=italia_meteo_arpae_icon_2i" + campi, function (r) { mostraAvvisi(calcolaAvvisi(r.hourly)); },
-    function () { get(base + campi, function (r) { mostraAvvisi(calcolaAvvisi(r.hourly)); }, function () {}); });
-}
-avvisi();
-setInterval(avvisi, 30 * 60 * 1000);
-
 /* ---------- Timer ----------
    Preset: parte subito. +1'/-1': funzionano anche mentre corre. Pausa/Riprendi: ferma e riparte. */
 var resto = 0, tick = null, fine = null, finale = 0;
@@ -1138,33 +1246,8 @@ document.addEventListener("touchstart", usato, false);
 document.addEventListener("mousedown", usato, false);
 document.addEventListener("keydown", usato, false);
 document.addEventListener("wheel", usato, false);
-/* MeteoAle (nella schermata meteo) sta in un riquadro che non scorre, con misure fisse in pixel: così su iOS 12
-   non si allunga quanto la pagina (è MeteoAle a scorrere dentro di sé). Le misure si rifanno quando l'iPad viene girato.
-   A ogni tocco MeteoAle avvisa: così non si torna alla home mentre la si usa.
-   I tocchi dentro il riquadro non arrivano al pannello: è MeteoAle a dire quando un dito scorre di lato
-   ("avanti" / "indietro"), e il pannello cambia schermata come con uno scorrimento normale. */
-var mBox = $("meteoale-box"), mFr = $("meteoale");
-function misuraMeteoAle() {
-  if (!mBox.clientWidth || !mBox.clientHeight) return;
-  mFr.style.width = mBox.clientWidth + "px"; mFr.style.height = mBox.clientHeight + "px";
-}
-function rimisuraMeteoAle() { misuraMeteoAle(); setTimeout(misuraMeteoAle, 300); setTimeout(misuraMeteoAle, 1000); }
-rimisuraMeteoAle();
-mFr.addEventListener("load", misuraMeteoAle, false);
-window.addEventListener("resize", rimisuraMeteoAle, false);
-window.addEventListener("orientationchange", rimisuraMeteoAle, false);
-var passoMeteoAle = 0;
-window.addEventListener("message", function (e) {
-  if (e.source !== mFr.contentWindow) return;
-  if (e.data === "meteoale:tocco") usato();
-  else if (e.data === "meteoale:avanti" || e.data === "meteoale:indietro") {
-    usato();
-    if (Date.now() - passoMeteoAle < 600) return;   /* uno scorrimento = una schermata */
-    passoMeteoAle = Date.now();
-    vai(idx + (e.data === "meteoale:avanti" ? 1 : -1));
-  }
-}, false);
 setInterval(function () {
+  if (attive[idx] === $("s2") && window.Meteo25 && window.Meteo25.inUso()) { usato(); return; }
   if (attesaUscita || document.activeElement === $("rtesto") || fine || $("allarme").className.indexOf("on") >= 0) { usato(); return; }
   if (!parte && Date.now() - ultimoUso > 30000 && idx !== indiceHome()) vai(indiceHome());
 }, 2000);
@@ -1243,6 +1326,7 @@ function eNotte() {
 function riposo(si) {
   if (si === inRiposo) return;
   inRiposo = si;
+  if (!si && window.Meteo25) window.Meteo25.risveglio();
   $("riposo").className = si ? "on" : "";
 }
 function sveglia() { if (inRiposo) { riposo(false); vai(indiceHome()); } }
@@ -1328,7 +1412,7 @@ function avviaOcchio() {
 $("sf-accendi").onclick = function () { usato(); avviaOcchio(); };
 /* Safari a volte accende la fotocamera solo dopo un tocco: al primo tocco sul pannello riprovo una volta */
 document.addEventListener("touchend", function (e) {
-  if (attive[idx] === $("sr") || $("minip").contains(e.target) || $("radio-home").contains(e.target)) return;
+  if (attive[idx] === $("sr") || attive[idx] === $("s2") || $("wHome").contains(e.target) || $("minip").contains(e.target) || $("radio-home").contains(e.target)) return;
   if (!camAttiva && !occhioInCorso && !occhioProvatoConTocco && window.navigator.standalone !== true) { occhioProvatoConTocco = true; avviaOcchio(); }
 }, false);
 avviaOcchio();
@@ -1338,7 +1422,7 @@ avviaOcchio();
    se la togli con la X in alto, torna al tocco successivo. La fotocamera continua a funzionare perché resta Safari. */
 function schermoIntero(e) {
   /* Il gesto che apre AirPlay o avvia la radio resta a disposizione di Safari. */
-  if ($("sr").contains(e.target) || $("minip").contains(e.target) || $("radio-home").contains(e.target)) return;
+  if ($("s2").contains(e.target) || $("wHome").contains(e.target) || $("sr").contains(e.target) || $("minip").contains(e.target) || $("radio-home").contains(e.target)) return;
   var d = document, el = d.documentElement;
   if (window.navigator.standalone === true) return;
   if (d.fullscreenElement || d.webkitFullscreenElement || d.webkitCurrentFullScreenElement) return;
@@ -1358,5 +1442,6 @@ setInterval(function () {
   else location.reload();
 }, 30000);
 </script>
+<script src="meteo25.js"></script>
 </body>
 </html>
